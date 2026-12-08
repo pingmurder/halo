@@ -111,7 +111,7 @@ builds_on:
   - "thinkingmachines/Inkling-2-Mini (base model, Apache 2.0, Thinking Machines Lab)"
   - "whitecircle/halo (training framework and the SFT recipe this port follows)"
   - "FastAPI (MIT, github.com/fastapi/fastapi) — source repository of the published eval set only; no FastAPI code is in the model"
-writeup: "https://huggingface.co/spaces/AIArch242/tenthman-writeup"
+writeup: "https://huggingface.co/spaces/AIArch242/tenth-man-writeup"
 artifacts: []
 agents:
   - {name: "Claude Code", model: "Claude (Anthropic)"}
