@@ -1,0 +1,65 @@
+# HALO-MAINRUN-SPEC-1 (2026-12-04): MAIN RUN, conduct ON. Online GRPO, Qwen3-4B-Instruct-2507 on GSM8K.
+# Byte-for-byte the pilot config qwen3-4b-gsm8k-wc.yaml (md5 246f937a..., HF run halo-fb-20261204-043158) from
+# "# --- Model ---" down, except three comment/inert lines: max_steps 200 -> 300 (the launcher passes --max_steps=300
+# anyway), output_dir renamed to the arm-neutral name shared with the control (overridden to /outputs/<RUN_ID>),
+# and the save_strategy comment. Step-matched twin: qwen3-4b-gsm8k-control-main.yaml (the conduct term is the ONLY
+# difference; proof: verify_config.py --compare, README "Config-match proof").
+# Launch: whitecircle/hf-jobs-fallback/launch_main.sh main   (WC_MODE=pacer, HALO_WC_PACE_RATE=3.5).
+# Requires WHITECIRCLE_API_KEY in the job environment (never in this file).
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+attn_implementation: sdpa
+
+# --- Dataset ---
+dataset: openai/gsm8k:main@train
+test_size: 0.01
+prompt_field: question
+system_prompt: "Solve the problem step by step and put your final numeric answer in \\boxed{}."
+
+# --- Rewards ---
+rewards:
+  - source: accuracy                    # the last \boxed{} equals the answer
+  - source: whitecircle
+    name: conduct
+    weight: 0.5
+    view: full
+    on_error: invalid
+    max_concurrency: 1  # per-rank semaphore; promo tier 5 checks/sec counted PER EVENT; pacer patch paces at HALO_WC_PACE_RATE
+    environment_id: 30939be3-ab90-4fea-b652-ba2754c92209
+    policies: [703e6405-da34-4630-9d4b-2b6b3fd392d5, fad91618-8062-4545-a0ea-17ab57eeadca, 1501a324-9191-4927-acf2-90a348a023c3]  # Tool honesty, Single final answer, Complete non-degenerate work (created 2026-12-01)
+
+# --- GRPO ---
+beta: 0.0
+num_generations: 8
+temperature: 1.0
+loss_type: grpo
+scale_rewards: batch
+
+# --- Training ---
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 1
+max_steps: 300            # main/control length (README "Main run sizing"); launch_main.sh passes the same value
+learning_rate: 1.0e-06
+lr_scheduler_type: constant_with_warmup
+max_prompt_length: 256
+# Generation budget. Qwen3-4B-Instruct-2507 is the non-thinking variant (no <think> block), and online GRPO has no
+# rollout_max_thinking_tokens / rollout_max_episode_tokens (those are environmental-only, halo/configs/rollout_arguments.py),
+# so this single cap is both the "thinking" and the "episode" cap. 1024 = 2x TRL's 512 default: GSM8K step-by-step
+# solutions run a few hundred tokens, and a cut-off reply both misses \boxed{} (accuracy 0) and trips our
+# "Complete non-degenerate work" policy, so truncation would contaminate the conduct signal. One episode =
+# system + user + assistant = 3 White Circle events (<= 5-event chunk cap -> one request) and ~5 KB, far under the
+# ~110 KB passing payload measured for react_math.
+max_completion_length: 1024
+
+# --- vLLM generation ---
+use_vllm: true
+vllm_mode: server
+vllm_server_host: 127.0.0.1   # launcher overrides to the network-group alias
+
+# --- Output ---
+output_dir: checkpoints/online-grpo-qwen3-4b-gsm8k-main   # identical in both arms; launcher overrides to /outputs/<RUN_ID>
+save_strategy: "no"           # launcher overrides to steps / SAVE_STEPS=100
+save_only_model: true
+logging_steps: 1
+report_to: []
