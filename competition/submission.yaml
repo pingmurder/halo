@@ -105,7 +105,7 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 
 # Set to true only in the final commit that hands this entry in.
-final_review: false
+final_review: true
 trajectories: ["https://huggingface.co/datasets/AIArch242/novicius-trajectories"]
 builds_on:
   - "thinkingmachines/Inkling-2-Mini (base model, Apache 2.0, Thinking Machines Lab)"
